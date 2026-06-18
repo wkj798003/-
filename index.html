@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
@@ -107,6 +107,15 @@ var gB=document.getElementById("goBtn"),rBtn=document.getElementById("rBtn"),bB=
 // ========== 游戏状态 ==========
 var en,wl,bl=[],pq=[],bN=0,tL=8,sc=0,bL=1,tM=0,rN=false,oV=false,wN=false,cL=1,dA=false,dX=GW/2,fx=[],aN=null,sf=1,fc=0,tc=null;
 
+// ========== 音频系统 ==========
+var actx=null;
+function initAudio(){if(!actx){actx=new(window.AudioContext||window.webkitAudioContext)()}}
+function playClick(){try{initAudio();var o=actx.createOscillator(),g=actx.createGain();o.connect(g);g.connect(actx.destination);o.frequency.value=800;o.type='square';g.gain.setValueAtTime(0.06,actx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,actx.currentTime+0.06);o.start(actx.currentTime);o.stop(actx.currentTime+0.06)}catch(e){}}
+function playFusion(lv){try{initAudio();var t=actx.currentTime,fS=200+lv*20,fE=900+lv*50;
+var o1=actx.createOscillator(),g1=actx.createGain();o1.connect(g1);g1.connect(actx.destination);o1.type='sine';o1.frequency.setValueAtTime(fS,t);o1.frequency.exponentialRampToValueAtTime(fE,t+0.25);g1.gain.setValueAtTime(0.12,t);g1.gain.exponentialRampToValueAtTime(0.001,t+0.3);o1.start(t);o1.stop(t+0.3);
+var o2=actx.createOscillator(),g2=actx.createGain();o2.connect(g2);g2.connect(actx.destination);o2.type='triangle';o2.frequency.setValueAtTime(fS*1.5,t);o2.frequency.exponentialRampToValueAtTime(fE*1.3,t+0.25);g2.gain.setValueAtTime(0.07,t);g2.gain.exponentialRampToValueAtTime(0.001,t+0.25);o2.start(t);o2.stop(t+0.25);
+var bs=actx.sampleRate*0.06,buf=actx.createBuffer(1,bs,actx.sampleRate),d=buf.getChannelData(0);for(var i=0;i<bs;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/bs,3);
+var ns=actx.createBufferSource(),ng=actx.createGain();ns.buffer=buf;ns.connect(ng);ng.connect(actx.destination);ng.gain.setValueAtTime(0.06,t);ng.gain.exponentialRampToValueAtTime(0.001,t+0.06);ns.start(t)}catch(e){}}
 // ========== 画布适配 ==========
 function rz(){var ww=window.innerWidth,wh=window.innerHeight,r=GW/GH,w,h;if(ww/wh<r){w=ww;h=w/r}else{h=wh;w=h*r}var dr=Math.min(window.devicePixelRatio||1,2);cv.width=w*dr;cv.height=h*dr;cv.style.width=w+"px";cv.style.height=h+"px";cc.setTransform(1,0,0,1,0,0);cc.scale(dr,dr);sf=w/GW}
 function sT(cx2){var r=cv.getBoundingClientRect();return(cx2-r.left)/sf}
@@ -118,7 +127,7 @@ function iP(){en=Matter.Engine.create({gravity:{x:0,y:GRAV}});wl=en.world;Matter
 // ========== 球体管理 ==========
 function aB(l,gx,gy){var r=gR(l),b=Matter.Bodies.circle(gx,gy,r,{restitution:0.15,friction:0.6,frictionAir:0.02,density:0.0012*(1+l*0.15),label:"b"});b.ll=l;b.bN=bN++;Matter.Composite.add(wl,b);var e={id:b.bN,lv:l,body:b,r:r};bl.push(e);return e}
 function rB(bd){for(var i=0;i<bl.length;i++){if(bl[i].body===bd){bl.splice(i,1);break}}Matter.Composite.remove(wl,bd)}
-function mB(ba,bb){if(!ba||!bb)return;if(!Matter.Composite.allBodies(wl).includes(ba))return;if(!Matter.Composite.allBodies(wl).includes(bb))return;if(ba.isStatic||bb.isStatic)return;var l=ba.ll,nl=l+1,mx=(ba.position.x+bb.position.x)/2,my=(ba.position.y+bb.position.y)/2;fx.push({x:mx,y:my,lv:nl,t:performance.now(),d:600});rB(ba);rB(bb);var nb=aB(nl,mx,my);sc+=nl*15;tM++;if(nl>bL)bL=nl;uH();cW(nb)}
+function mB(ba,bb){if(!ba||!bb)return;if(!Matter.Composite.allBodies(wl).includes(ba))return;if(!Matter.Composite.allBodies(wl).includes(bb))return;if(ba.isStatic||bb.isStatic)return;var l=ba.ll,nl=l+1,mx=(ba.position.x+bb.position.x)/2,my=(ba.position.y+bb.position.y)/2;fx.push({x:mx,y:my,lv:nl,t:performance.now(),d:600});rB(ba);rB(bb);var nb=aB(nl,mx,my);sc+=nl*15;tM++;if(nl>bL)bL=nl;uH();playFusion(nl);cW(nb)}
 function cW(b){if(!rN||oV)return;if(b.lv>=tL){wN=true;oV=true;rN=false;sGO(true)}}
 function cO(){for(var i=0;i<bl.length;i++){if(bl[i].body.position.y<55){oV=true;rN=false;sGO(false);return}}}
 function rL(){var r=Math.random();return r<0.35?1:r<0.70?2:3}
@@ -224,10 +233,10 @@ cv.addEventListener("touchstart",function(e){e.preventDefault();if(!rN||!dA)retu
 cv.addEventListener("touchmove",function(e){e.preventDefault();if(!rN||!dA)return;for(var i=0;i<e.touches.length;i++){if(e.touches[i].identifier===tc){sDX(e.touches[i].clientX);break}}},{passive:false});
 cv.addEventListener("touchend",function(e){e.preventDefault();if(!rN||!dA)return;for(var i=0;i<e.changedTouches.length;i++){if(e.changedTouches[i].identifier===tc){sDX(e.changedTouches[i].clientX);dD();tc=null;return}}},{passive:false});
 cv.addEventListener("touchcancel",function(e){e.preventDefault();tc=null},{passive:false});
-bB.addEventListener("click",function(){if(!rN)return;rN=false;oV=true;if(aN){cancelAnimationFrame(aN);aN=null}bl=[];pq=[];fx=[];if(en)Matter.Engine.clear(en);sS.classList.remove("h");eS.classList.remove("sh");bB.style.display="none";uH();rw()});
-document.querySelectorAll(".tbtn").forEach(function(b){b.addEventListener("click",function(){document.querySelectorAll(".tbtn").forEach(function(x){x.classList.remove("s")});b.classList.add("s");tL=parseInt(b.dataset.v);tD.textContent=tL})});
-gB.addEventListener("click",function(){sS.classList.add("h");sG()});
-rBtn.addEventListener("click",function(){eS.classList.remove("sh");sG()});
+bB.addEventListener("click",function(){playClick();if(!rN)return;rN=false;oV=true;if(aN){cancelAnimationFrame(aN);aN=null}bl=[];pq=[];fx=[];if(en)Matter.Engine.clear(en);sS.classList.remove("h");eS.classList.remove("sh");bB.style.display="none";uH();rw()});
+document.querySelectorAll(".tbtn").forEach(function(b){b.addEventListener("click",function(){playClick();document.querySelectorAll(".tbtn").forEach(function(x){x.classList.remove("s")});b.classList.add("s");tL=parseInt(b.dataset.v);tD.textContent=tL})});
+gB.addEventListener("click",function(){playClick();sS.classList.add("h");sG()});
+rBtn.addEventListener("click",function(){playClick();eS.classList.remove("sh");sG()});
 document.addEventListener("touchmove",function(e){e.preventDefault()},{passive:false});
 
 // ========== 启动 ==========
